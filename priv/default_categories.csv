@@ -1,0 +1,101 @@
+category,example
+quick,What is the capital of France?
+quick,Who invented the telephone?
+quick,When did World War 2 start?
+quick,What colour is the sky?
+quick,How many legs does a spider have?
+quick,What's 5 times 6?
+quick,Who wrote Romeo and Juliet?
+quick,What's the boiling point of water?
+quick,Define photosynthesis
+quick,What does HTML stand for?
+quick,How many continents are there?
+quick,What year did the Titanic sink?
+quick,Convert 100 celsius to fahrenheit
+quick,What's the largest planet in our solar system?
+quick,Who painted the Mona Lisa?
+quick,What language is spoken in Brazil?
+quick,How many bytes in a kilobyte?
+quick,What's the square root of 144?
+quick,Name the longest river in Africa
+quick,What does CPU stand for?
+quick,Is a tomato a fruit or vegetable?
+quick,What's the chemical symbol for gold?
+quick,How do you spell necessary
+quick,What timezone is London in?
+quick,What port does HTTPS use?
+quick,What's the difference between == and === in JavaScript?
+quick,How do I exit vim?
+quick,What HTTP status code means not found?
+quick,Translate hello to Spanish
+quick,What does CRUD stand for?
+quick,Is Python dynamically typed?
+quick,What's the command to list files in Linux?
+quick,How many bits in a byte?
+quick,What colour is chlorophyll?
+quick,Who discovered penicillin?
+quick,What's the plural of octopus
+quick,Define ephemeral
+quick,What does API stand for?
+quick,Is zero even or odd?
+quick,What's the shortcut for copy on Mac?
+quick,How many sides does a hexagon have?
+quick,What year was the iPhone released?
+quick,What's the formula for calculating area of a circle?
+quick,Who is the CEO of Tesla?
+quick,What does SQL stand for?
+quick,Is a whale a fish or mammal?
+quick,What's the currency of Japan?
+quick,How do you declare a variable in Python?
+quick,What's the opposite of verbose?
+quick,What layer is HTTP in the OSI model?
+complex,Explain the philosophical implications of free will
+complex,Analyse the societal impact of artificial intelligence
+complex,Explain how quicksort works and implement it in Python
+complex,Debug this recursive function and explain why it fails
+complex,Why does the trolley problem challenge utilitarian ethics?
+complex,Write a parser for JSON and handle edge cases
+complex,Design a distributed system with eventual consistency
+complex,Compare React and Vue for a large-scale application
+complex,Refactor this code to follow SOLID principles
+complex,Explain the trade-offs between SQL and NoSQL databases
+complex,Write a technical design document for a rate limiter
+complex,Analyse the causes and consequences of the 2008 financial crisis
+complex,How would you architect a real-time chat application?
+complex,Critique this API design and suggest improvements
+complex,Explain CAP theorem with practical examples
+complex,Write a comprehensive test suite for this module
+complex,Compare different approaches to state management
+complex,Analyse the narrative structure of this text
+complex,Design a caching strategy for a high-traffic API
+complex,Explain the ethical considerations of genetic engineering
+complex,Review this pull request and identify potential issues
+complex,How do transformers achieve attention mechanisms?
+complex,Write a migration strategy for a legacy system
+complex,Analyse the performance bottlenecks in this code
+complex,Write a blog post about microservices best practices
+complex,Explain the difference between concurrency and parallelism with examples
+complex,Design a database schema for an e-commerce platform
+complex,Why did the Roman Empire fall? Analyse the key factors
+complex,Implement a binary search tree with insert delete and search
+complex,Write a detailed comparison of OAuth 2.0 and JWT
+complex,How should I structure a large Python monorepo?
+complex,Analyse the themes and symbolism in 1984
+complex,Design an authentication system with MFA support
+complex,Explain eventual consistency vs strong consistency trade-offs
+complex,Write a comprehensive error handling strategy for this API
+complex,Compare Kubernetes and Docker Swarm for container orchestration
+complex,Analyse this dataset and identify trends
+complex,Implement a thread-safe singleton pattern and explain why it works
+complex,Write documentation for this library aimed at beginners
+complex,Design a notification system that scales to millions of users
+complex,Explain how garbage collection works in the JVM
+complex,Critique this system design and identify single points of failure
+complex,Write a persuasive essay on renewable energy adoption
+complex,How would you debug a memory leak in a Node.js application?
+complex,Design an API versioning strategy for a public API
+complex,Analyse the competitive landscape for this product
+complex,Implement a LRU cache and explain the time complexity
+complex,Write a technical RFC for adding feature flags to our system
+complex,Compare event sourcing and traditional CRUD architectures
+complex,Explain the trade-offs of different indexing strategies in PostgreSQL
