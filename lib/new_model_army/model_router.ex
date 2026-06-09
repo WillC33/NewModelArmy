@@ -1,8 +1,26 @@
 defmodule NewModelArmy.ModelRouter do
+  use Supervisor
   require Logger
+
+  alias NewModelArmy.Embeddings
+  alias NewModelArmy.ModelRouter.CategoryStore
 
   @moduledoc """
   Route prompts to the right model tier — save money without sacrificing quality.
+  This can also potentially be used as a first line defence to reject harmful or insecure requests.
+
+  Add to your supervision tree to start the routing subsystem:
+
+      children = [
+        {NewModelArmy.ModelRouter, categories: "priv/categories.csv"}
+      ]
+
+  Or via config.exs:
+
+      config :new_model_army, :router,
+        categories: "priv/categories.csv"
+
+      children = [NewModelArmy.ModelRouter]
 
   ## The Basics
 
@@ -53,8 +71,34 @@ defmodule NewModelArmy.ModelRouter do
 
   See `NewModelArmy` for custom category configuration.
   """
+
   @cache_table :nma_router_cache
   @cache_ttl :timer.hours(1)
+
+  # ── Supervisor ───────────────────────────────────────────────────────────────
+
+  def start_link(opts \\ []) do
+    config = Application.get_env(:new_model_army, :router, [])
+    merged = Keyword.merge(config, opts)
+    Supervisor.start_link(__MODULE__, merged, name: __MODULE__)
+  end
+
+  @impl true
+  def init(opts) do
+    categories = Keyword.get(opts, :categories, :default)
+
+    children = [
+      {Cachex, name: @cache_table},
+      NewModelArmy.Embeddings,
+      {CategoryStore, categories: categories}
+    ]
+
+    # rest_for_one — if Embeddings crashes, restart CategoryStore too
+    # since it depends on embeddings being available
+    Supervisor.init(children, strategy: :rest_for_one)
+  end
+
+  # ── Public API ───────────────────────────────────────────────────────────────
 
   @doc """
   Route a prompt to the best matching category.
@@ -71,7 +115,6 @@ defmodule NewModelArmy.ModelRouter do
 
     * `{:ok, category, scores}` — successful routing
     * `{:error, reason}` — embedding failed (rare)
-
   """
   @spec route(String.t()) :: {:ok, atom(), %{atom() => float()}} | {:error, term()}
   def route(prompt) when is_binary(prompt) do
@@ -88,16 +131,19 @@ defmodule NewModelArmy.ModelRouter do
     end
   end
 
-  @doc false
+  @doc """
+  Reload categories from a CSV file at runtime. Clears the route cache.
+  """
+  @spec load_categories(String.t()) :: {:ok, [atom()]} | {:error, term()}
   def load_categories(csv_path) do
     Cachex.clear(@cache_table)
-    NewModelArmy.CategoryStore.load_from_csv(csv_path)
+    CategoryStore.load_from_csv(csv_path)
   end
 
-  ## Private Functions
+  # ── Private ──────────────────────────────────────────────────────────────────
 
   defp do_route(prompt) do
-    with {:ok, prompt_emb} <- NewModelArmy.EmbeddingService.embed(prompt) do
+    with {:ok, prompt_emb} <- Embeddings.embed(prompt) do
       [{best, _} | _] = scores = score_categories(prompt_emb)
       {:ok, best, Map.new(scores)}
     else
@@ -105,16 +151,8 @@ defmodule NewModelArmy.ModelRouter do
     end
   end
 
-  defp cosine_similarity(emb1, emb2) do
-    norm1 = Nx.LinAlg.norm(emb1)
-    norm2 = Nx.LinAlg.norm(emb2)
-    dot_product = Nx.dot(emb1, emb2)
-    magnitude = Nx.multiply(norm1, norm2)
-    Nx.divide(dot_product, magnitude)
-  end
-
   defp score_categories(prompt_emb) do
-    NewModelArmy.CategoryStore.get_categories()
+    CategoryStore.get_categories()
     |> Enum.map(&score_category(prompt_emb, &1))
     |> Enum.sort_by(&elem(&1, 1), :desc)
   end
@@ -122,6 +160,13 @@ defmodule NewModelArmy.ModelRouter do
   defp score_category(prompt_emb, {category, cat_emb}) do
     similarity = prompt_emb |> cosine_similarity(cat_emb) |> Nx.to_number()
     {category, similarity}
+  end
+
+  defp cosine_similarity(emb1, emb2) do
+    Nx.divide(
+      Nx.dot(emb1, emb2),
+      Nx.multiply(Nx.LinAlg.norm(emb1), Nx.LinAlg.norm(emb2))
+    )
   end
 
   defp maybe_cache({:ok, _, _} = result, cache_key) do

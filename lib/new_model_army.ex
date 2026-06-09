@@ -1,110 +1,89 @@
 defmodule NewModelArmy do
-  use Supervisor
-  require Logger
-
   @moduledoc """
-  New Model Army — a toolkit for ML infrastructure in Elixir.
+  The modular Elixir LLM toolkit.
 
-  Reduce model spend and compute costs through intelligent routing. Rather than
-  sending every request to your largest (most expensive) model, route simple
-  queries to smaller, cheaper models while preserving quality for complex tasks.
+  NewModelArmy provides composable infrastructure for LLM workloads.
+  Each subsystem is independent — start only what you need.
 
-  > #### Measure First {: .warning}
-  >
-  > Cost savings depend on your workload distribution and category definitions.
-  > Benchmark before and after in your environment.
+  ## Subsystems
 
-  ## Installation
+  | Module | Purpose | Requires |
+  |---|---|---|
+  | `NewModelArmy.Router` | Semantic prompt routing | Bumblebee/Nx |
+  | `NewModelArmy.Serving` | Local inference backend management | Mint, NimblePool |
+  | `NewModelArmy.API` | Convenience wrapper (route + serve) | Router + Serving |
 
-      def deps do
-        [
-          {:new_model_army, "~> 0.1.0"}
+  ## Router only
+
+  Classify prompts without any inference backend:
+
+      children = [
+        {NewModelArmy.Router, categories: "priv/categories.csv"}
+      ]
+
+      {:ok, :quick, _scores} = NewModelArmy.Router.route("What is 2+2?")
+
+      # Use the category however you like — call any cloud API, local model, etc.
+      model = if category == :quick, do: "mistral-small-latest", else: "mistral-large-latest"
+      MyApp.MistralClient.complete(model, prompt)
+
+  ## Serving only
+
+  Manage local inference backends without routing:
+
+      children = [
+        {NewModelArmy.Serving, models: [
+          %{name: :smollm,
+            backend: NewModelArmy.Backends.VLLM,
+            backend_opts: [url: "http://127.0.0.1:8000", model: "..."],
+            pool_size: 2}
+        ]}
+      ]
+
+      NewModelArmy.Serving.stream(:smollm, request, fn token ->
+        IO.write(token)
+        :ok
+      end)
+
+  ## Router + Serving via API
+
+  Route then serve in one call:
+
+      children = [
+        {NewModelArmy.Router, categories: "priv/categories.csv"},
+        {NewModelArmy.Serving, models: [...]}
+      ]
+
+      # Pool names must match category names for automatic dispatch
+      NewModelArmy.API.ask_stream("Explain recursion", fn token ->
+        IO.write(token)
+        :ok
+      end)
+
+  ## Configuration
+
+      config :new_model_army, :router,
+        categories: "priv/categories.csv"
+
+      config :new_model_army, :serving,
+        models: [
+          %{name: :quick,
+            backend: NewModelArmy.Backends.Ollama,
+            backend_opts: [url: "http://127.0.0.1:11434", model: "mistral-nemo"],
+            pool_size: 1},
+          %{name: :complex,
+            backend: NewModelArmy.Backends.VLLM,
+            backend_opts: [url: "http://127.0.0.1:8000", model: "llama3"],
+            pool_size: 2}
         ]
-      end
 
-  ## Quick Start
+  Inline opts passed at `start_link/1` always take precedence over `config.exs`.
 
-      # Add to your supervision tree
-      children = [
-        {NewModelArmy, []}
-      ]
+  ## Cloud APIs
 
-      # Route a prompt
-      {:ok, category, _scores} = NewModelArmy.ModelRouter.route("What is 2+2?")
-
-      # Use the category to select your model
-      model = case category do
-        :quick -> "gpt-4o-mini"
-        :complex -> "gpt-4o"
-      end
-
-  ## Custom Categories
-
-  Define routing categories via CSV. Each category needs example prompts that
-  represent the kind of queries it should match:
-
-      children = [
-        {NewModelArmy, categories: "priv/my_categories.csv"}
-      ]
-
-  CSV format — one example per line:
-
-      category,example
-      quick,What time is it?
-      quick,Define photosynthesis
-      quick,How do I boil an egg?
-      complex,Compare and contrast the economic policies of...
-      complex,Write a detailed analysis of...
-      complex,Explain the implications of quantum entanglement
-
-  More examples per category improves routing accuracy.
-
-  ## How It Works
-
-  1. Category examples are embedded using `sentence-transformers/all-MiniLM-L6-v2`
-  2. Embeddings are averaged to create a centroid per category
-  3. Incoming prompts are embedded and compared via cosine similarity
-  4. Results are cached for 1 hour
-
-  ## Options
-
-    * `:categories` - Path to a CSV file defining routing categories.
-      Defaults to built-in quick/complex categories.
-
-  ## Next Steps
-
-  See `NewModelArmy.ModelRouter` for the routing API, including runtime
-  category reloading and score inspection.
+  NewModelArmy does not provide adapters for cloud APIs (OpenAI, Anthropic,
+  Mistral). Use `NewModelArmy.Router` to classify prompts, then call your
+  preferred HTTP client with the result.
   """
-
-  @doc false
-  def start_link(opts), do: Supervisor.start_link(__MODULE__, opts, name: __MODULE__)
-
-  @impl true
-  @doc false
-  def init(opts) do
-    Logger.info("Starting New Model Army...")
-
-    categories_path =
-      case Keyword.get(opts, :categories) do
-        nil ->
-          Logger.info("Using default categories")
-          :default
-
-        path when is_binary(path) ->
-          Logger.info("Loading categories from: #{path}")
-          path
-
-        :default ->
-          :default
-      end
-
-    children = [
-      {Cachex, name: :nma_router_cache},
-      NewModelArmy.EmbeddingService,
-      {NewModelArmy.CategoryStore, categories: categories_path}
-    ]
-
-    Supervisor.init(children, strategy: :rest_for_one)
-  end
 end
+

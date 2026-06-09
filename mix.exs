@@ -1,7 +1,7 @@
 defmodule NewModelArmy.MixProject do
   use Mix.Project
 
-  @version "0.1.0"
+  @version "0.2.0"
   @source_url "https://github.com/WillC33/new_model_army"
 
   def project do
@@ -21,23 +21,41 @@ defmodule NewModelArmy.MixProject do
 
   def application do
     [
-      extra_applications: [:logger]
+      extra_applications: [:logger, :crypto]
     ]
   end
 
   defp deps do
     [
-      {:nx, "~> 0.10"},
-      {:exla, "~> 0.10"},
+      # HTTP — direct socket control, no middleware overhead
+      {:mint, "~> 1.6"},
+      # TLS CA certs for Mint HTTPS
+      {:castore, "~> 1.0"},
+
+      # Connection pooling for HTTP/1.1, Port and NIF backends
+      {:nimble_pool, "~> 1.1"},
+
+      # JSON
+      {:jason, "~> 1.4"},
+
+      # ML — routing layer only, not on the serving hot path
       {:bumblebee, "~> 0.6"},
-      {:nimble_csv, "~> 1.2"},
+      {:nx, "~> 0.9"},
+      {:exla, "~> 0.9"},
+
+      # Route cache
       {:cachex, "~> 3.6"},
-      {:ex_doc, "~> 0.30", only: :dev, runtime: false}
+
+      # CSV parsing for category store
+      {:nimble_csv, "~> 1.2"},
+
+      # Docs
+      {:ex_doc, "~> 0.34", only: :dev, runtime: false}
     ]
   end
 
   defp description do
-    "A toolkit for ML infrastructure in Elixir. Intelligent routing to reduce model spend and compute costs."
+    "The modular Elixir LLM toolkit. Composable serving, intelligent routing, backend-agnostic."
   end
 
   defp package do
@@ -55,3 +73,4 @@ defmodule NewModelArmy.MixProject do
     ]
   end
 end
+

@@ -1,6 +1,8 @@
-defmodule NewModelArmy.CategoryStore do
+defmodule NewModelArmy.ModelRouter.CategoryStore do
   use GenServer
   require Logger
+
+  alias NewModelArmy.Embeddings
 
   @moduledoc false
 
@@ -91,7 +93,7 @@ defmodule NewModelArmy.CategoryStore do
     avg_embedding =
       examples
       |> Enum.map(fn example ->
-        {:ok, tensor} = NewModelArmy.EmbeddingService.embed(example)
+        {:ok, tensor} = Embeddings.embed(example)
         tensor
       end)
       |> Nx.stack()
@@ -100,3 +102,4 @@ defmodule NewModelArmy.CategoryStore do
     {category, avg_embedding}
   end
 end
+

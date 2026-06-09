@@ -1,4 +1,4 @@
-defmodule NewModelArmy.EmbeddingService do
+defmodule NewModelArmy.Embeddings do
   use GenServer
   require Logger
 
